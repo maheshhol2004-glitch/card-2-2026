@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>A little greeting for you</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px;
+    background:radial-gradient(circle at 20% 15%,#fff5df,#f4dfe0 55%,#ead9cf);
+    font-family:Georgia,serif;color:#49382f}
+  .wrap{width:min(92vw,430px);text-align:center}
+  .hint{font:500 13px/1.5 system-ui,sans-serif;color:#725f55;margin:0 0 16px}
+  .card{position:relative;width:100%;aspect-ratio: .78;perspective:1400px;cursor:pointer;outline:none}
+  .inside,.cover{position:absolute;inset:0;border-radius:9px;box-shadow:0 18px 45px #684b3b35}
+  .inside{background:#f9e9e7;display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:18px;align-items:center}
+  .inside-left{font:italic 17px/1.5 Georgia,serif;padding:10px;color:#8b514e}
+  .inside-right{position:relative;background:#f8dedd;border:2px solid #fff8ef;border-radius:7px;padding:12px 9px;display:flex;flex-direction:column;align-items:center;gap:8px;overflow:hidden}
+  .you{font:900 32px/1 system-ui,sans-serif;color:#e34b55;letter-spacing:1px}
+  .camera-frame{position:relative;width:86%;aspect-ratio:.78;background:#ead0cc;border:5px solid #fff8ef;border-radius:3px;overflow:hidden;display:grid;place-items:center;z-index:1}
+  video{width:100%;height:100%;object-fit:cover;transform:scaleX(-1);display:none}
+  .camera-placeholder{font:13px/1.4 system-ui,sans-serif;color:#815c59;padding:12px}
+  .message{font:700 12px/1.4 system-ui,sans-serif;color:#c64b52;margin:0;max-width:100%;text-align:center}
+  .around{font:italic 11px/1.2 Georgia,serif;color:#b65c62;letter-spacing:.2px}
+  .around.top{align-self:flex-start;margin-left:3px}
+  .around.bottom{align-self:flex-end;margin-right:3px}
+  .cover{background:#fff4dc;transform-origin:left center;transition:transform .9s cubic-bezier(.2,.75,.2,1);
+    backface-visibility:hidden;display:flex;align-items:center;justify-content:center;padding:25px;overflow:hidden}
+  .cover.open{transform:rotateY(-155deg)}
+  .cover-content{position:relative;text-align:center;transform:rotate(-3deg);font-family:system-ui,sans-serif;font-weight:900;line-height:1.05}
+  .the{font-size:35px;color:#287d89;font-style:italic}
+  .good{font-size:64px;color:#e64c55;letter-spacing:2px;text-shadow:2px 2px 0 #f6c4a2}
+  .thing{font:italic 34px Georgia,serif;color:#624536}
+  .year{font-size:67px;color:#287d89;letter-spacing:-3px}
+  .is{font-size:31px;color:#e64c55}
+  .doodle{position:absolute;font:24px system-ui,sans-serif;color:#e5ad32}
+  .d1{top:12%;left:12%}.d2{top:20%;right:12%;color:#e64c55}.d3{bottom:13%;left:14%;color:#287d89}.d4{bottom:15%;right:12%;color:#e64c55}
+  .controls{display:flex;justify-content:center;gap:10px;margin-top:18px}
+  button{border:0;border-radius:999px;padding:11px 18px;background:#754d50;color:white;font:600 14px system-ui,sans-serif;cursor:pointer}
+  button.secondary{background:#fff8ef;color:#754d50;border:1px solid #d8b9b2}
+  .status{min-height:20px;margin:12px 0 0;font:12px/1.5 system-ui,sans-serif;color:#725f55}
+  @media(max-width:360px){.inside{padding:10px;gap:6px}.you{font-size:25px}.message{font-size:11px}.inside-left{font-size:14px}.good{font-size:55px}.year{font-size:58px}}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <p class="hint">Tap the card to open it ✨</p>
+  <div class="card" id="card" role="button" tabindex="0" aria-label="Open greeting card">
+    <section class="inside">
+      <div class="inside-left">A little reminder<br>for someone<br>who makes this<br>year brighter. ♡</div>
+      <div class="inside-right">
+        <div class="you">YOU!</div>
+        <div class="around top">the best part of my year ♡</div>
+        <div class="camera-frame">
+          <video id="camera" autoplay playsinline muted></video>
+          <div class="camera-placeholder" id="placeholder">Your selfie will appear here when the card opens.</div>
+        </div>
+        <div class="around bottom">my favourite view ✦</div>
+        <p class="message">You're the best thing to have ever happened to me. Thank you for existing. ♡</p>
+      </div>
+    </section>
+    <section class="cover" id="cover">
+      <span class="doodle d1">✦</span><span class="doodle d2">♥</span>
+      <span class="doodle d3">〰</span><span class="doodle d4">✳</span>
+      <div class="cover-content">
+        <div class="the">The only</div>
+        <div class="good">GOOD</div>
+        <div class="thing">thing about</div>
+        <div class="year">2026</div>
+        <div class="is">is.....</div>
+      </div>
+    </section>
+  </div>
+  <div class="controls">
+    <button id="openBtn">Open card</button>
+    <button class="secondary" id="closeBtn">Close card</button>
+  </div>
+  <p class="status" id="status">The camera starts only after you open the card and approve your browser's camera prompt. No photo is taken or saved.</p>
+</main>
+<script>
+const card = document.getElementById('card');
+const cover = document.getElementById('cover');
+const video = document.getElementById('camera');
+const placeholder = document.getElementById('placeholder');
+const status = document.getElementById('status');
+let stream = null;
+let isOpen = false;
+
+async function openCard(){
+  if(isOpen) return;
+  isOpen = true;
+  cover.classList.add('open');
+  status.textContent = 'Requesting selfie-camera permission…';
+  try {
+    if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
+      throw new Error('Camera access needs HTTPS or localhost in a supported browser.');
+    }
+    stream = await navigator.mediaDevices.getUserMedia({
+      audio:false,
+      video:{facingMode:{ideal:'user'}}
+    });
+    video.srcObject = stream;
+    video.style.display = 'block';
+    placeholder.style.display = 'none';
+    status.textContent = 'Your selfie camera is on. Nothing is recorded or uploaded.';
+  } catch(err) {
+    status.textContent = err.name === 'NotAllowedError'
+      ? 'Camera permission was not granted. Allow camera access in your browser, then tap Open card again.'
+      : (err.message || 'Could not open the camera. You can still read the card.');
+    isOpen = false;
+    cover.classList.remove('open');
+  }
+}
+function closeCard(){
+  cover.classList.remove('open');
+  isOpen = false;
+  if(stream){ stream.getTracks().forEach(track=>track.stop()); stream=null; }
+  video.srcObject = null;
+  video.style.display = 'none';
+  placeholder.style.display = 'block';
+  status.textContent = 'Card closed. Camera is off.';
+}
+document.getElementById('openBtn').addEventListener('click',openCard);
+document.getElementById('closeBtn').addEventListener('click',closeCard);
+card.addEventListener('click',openCard);
+card.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openCard();}});
+</script>
+</body>
+</html>
